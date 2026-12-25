@@ -1,0 +1,3 @@
+open F,'<:raw',$ARGV[0];local $/;$b=<F>;sub I{unpack('l',substr($b,$_[0],4))}
+print "$ARGV[0] len ",length $b," mrl ",I(24)," np ",I(28),"\n";
+for $bp(0..I(28)-1){next if @ARGV>1&&$bp!=$ARGV[1];$p=I(32)+8*$bp;for $i(0..I($p)-1){$q=$p+I($p+4)+8*$i;$k=$q+I($q+4);for $j(0..I($k)-1){$h=$k+I($k+4)+9*$j;for $s(0..I($h)-1){$g=$h+I($h+4)+25*$s;@g=unpack('l6C',substr($b,$g,25));@v=map{unpack('v',substr($b,$g+$g[1]+9*$_+4,2))}0..$g[0]-1;@x=unpack('v*',substr($b,$g+$g[3],2*$g[2]));($mv)=sort{$b<=>$a}@v;($mx)=sort{$b<=>$a}@x;printf "bp$bp m$i mesh$j sg$s mf%d v%d i%d strips%d fl%d maxorig %d maxidx %d |",ord(substr($b,$h+8,1)),@g[0,2,4,6],$mv,$mx;for $t(0..($g[4]>3?2:$g[4]-1)){$z=$g+$g[5]+27*$t;@z=unpack('l4 v C l2',substr($b,$z,27));print " {@z}"}print "\n"}}}}

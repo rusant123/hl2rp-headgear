@@ -1,0 +1,99 @@
+-- ВРЕМЕННО: съёмка анимаций для проверки. Удалить после подгонки.
+local PLUGIN = PLUGIN
+local queue, active = {}
+
+file.CreateDir("hg")
+
+HG = {plugin = PLUGIN}
+
+-- id, ход 0..1, имя файла; fp — вид от первого лица
+function HG.Shot(id, x, name, fp, bOff)
+	queue[#queue + 1] = {id = id, x = x, name = name, fp = fp, off = bOff}
+end
+
+HG.views = {{180, 0}, {90, 0}, {135, 10}, {0, 10}}
+HG.dist = 42
+
+hook.Add("ShouldDrawLocalPlayer", "!!hgShot", function()
+	if HG.rendering then return true end
+end)
+
+timer.Create("hgCmd", 0.3, 0, function()
+	local code = file.Read("hg/cmd.txt", "DATA")
+
+	if !code or code == "" or !LocalPlayer():IsListenServerHost() then return end
+
+	file.Write("hg/cmd.txt", "")
+
+	local func = CompileString(code, "hgcmd", false)
+	local out = isstring(func) and func or tostring(select(2, pcall(func)))
+	file.Write("hg/out.txt", os.time() .. " " .. out)
+end)
+
+hook.Add("PostRender", "hgShot", function()
+	if !active then
+		active = table.remove(queue, 1)
+
+		if !active then return end
+
+		active.frames = 0
+
+		if active.id then
+			if active.fp then
+				active.start = true
+			else
+				PLUGIN:StartWorldAnim(LocalPlayer(), active.id, true)
+				LocalPlayer().hgAnim.frozen = active.x
+			end
+		end
+	end
+
+	active.frames = active.frames + 1
+
+	if active.fp and active.id then
+		if active.start then
+			PLUGIN:StartViewAnim(active.id, !active.off)
+			active.start = nil
+		end
+
+		if PLUGIN.current then
+			PLUGIN.current.start = CurTime() - active.x * PLUGIN.current.length
+		end
+	end
+
+	if active.frames < 8 then return end
+
+	if !active.fp then
+		local client = LocalPlayer()
+		local pos = client:GetBonePosition(client:LookupBone("ValveBiped.Bip01_Head1") or 0)
+		local w, h = ScrW() / 2, ScrH() / 2
+
+		pos = pos + Vector(0, 0, HG.z or -3)
+		HG.rendering = true
+
+		for i, view in ipairs(HG.views) do
+			local ang = Angle(view[2], client:EyeAngles().y + view[1], 0)
+
+			render.RenderView({
+				origin = pos - ang:Forward() * HG.dist, angles = ang,
+				x = ((i - 1) % 2) * w, y = math.floor((i - 1) / 2) * h, w = w, h = h,
+				fov = 55, drawviewmodel = false, drawhud = false, dopostprocess = false, znear = 1
+			})
+		end
+
+		HG.rendering = false
+	end
+
+	file.Write("hg/" .. active.name .. ".jpg", render.Capture({format = "jpg", quality = 85, x = 0, y = 0, w = ScrW(), h = ScrH()}) or "")
+
+	if active.id then
+		if active.fp then
+			PLUGIN.current.start = 0
+		else
+			LocalPlayer().hgAnim.frozen = nil
+			LocalPlayer().hgAnim.start = 0
+		end
+	end
+
+	active = nil
+end)

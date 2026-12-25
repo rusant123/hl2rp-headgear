@@ -1,0 +1,4 @@
+binmode STDIN; open(F,'<:raw',$ARGV[0]); local $/; $b=<F>; sub I{unpack('V',substr($b,$_[0],4))} sub Z{my $e=index($b,"\0",$_[0]);substr($b,$_[0],$e-$_[0])}
+my($nt,$ot)=(I(204),I(208));my @t=map{my $o=$ot+$_*64;Z($o+I($o))}0..$nt-1;my($nr,$nf,$os)=(I(220),I(224),I(228));my @sk=unpack("v$nr",substr($b,$os,2*$nr));
+my($n,$o)=(I(232),I(236));for my $i(0..$n-1){my $q=$o+$i*16;my($nm,$mi)=(I($q+4),I($q+12));printf "BG %d %s\n",$i,Z($q+I($q));for my $m(0..$nm-1){my $r=$q+$mi+$m*148;my($me,$mo)=(I($r+72),I($r+76));printf "   %d %-40s verts %d first %d: ",$m,unpack('Z64',substr($b,$r,64)),I($r+80),I($r+84)/48;for my $k(0..$me-1){my $h=$r+$mo+$k*116;print $t[$sk[I($h)]],"(",I($h+8),") "}print "\n"}}
+my($nb,$ob)=(I(156),I(160));for(0..$nb-1){my $o=$ob+$_*216;my $nm=Z($o+I($o));print "bone $_ $nm parent ",unpack('l',substr($b,$o+4,4)),"\n" if $nm=~/nvg|head|neck|helm/i}

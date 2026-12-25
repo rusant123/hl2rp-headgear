@@ -1,0 +1,1 @@
+open L,$ARGV[0];open G,'<:raw',$ARGV[1] or die;binmode G;while(<L>){chomp;my($id,$n,$s,$o)=split /\t/;next unless $id eq '3199542634'&&$n=~m{oldcitizens/male_14\.};seek G,$o,0;read G,my $b,$s;(my $q=$n)=~s{.*/}{};open O,'>:raw',$q;print O $b;close O;print "$q ",length $b,"\n"}
